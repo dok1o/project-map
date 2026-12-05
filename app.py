@@ -184,14 +184,19 @@ class App:
         self._picked = check_folder(path) if path else None
         return dict(path=str(self._picked or ""), name=self._picked.name if self._picked else "")
 
-    def _form(self, b: dict, name: str = "") -> tuple[str, Path | None]:
+    def _form(self, b: dict, name: str = "", pid: str | None = None) -> tuple[str, Path | None]:
         """The name and the picked folder. Nothing is changed or forgotten until both are right."""
         name = " ".join(str(b.get("name", name)).split())[:80]
         if not name:
             raise ValueError("Укажите название проекта")
         if b.get("folder") and not self._picked:
             raise ValueError("Сначала выберите папку")
-        return name, self._picked if b.get("folder") else None
+        path = self._picked if b.get("folder") else None
+        same = lambda x: os.path.normcase(os.path.realpath(x))
+        for p in self.store.list():  # one folder belongs to one project
+            if path and p["path"] and p["id"] != pid and same(p["path"]) == same(path):
+                raise ValueError(f"Эта папка уже добавлена в проект «{p['name']}»")
+        return name, path
 
     def _describe(self, p: dict) -> None:
         """Fill the card from the folder, unless something is written there already."""
@@ -220,7 +225,7 @@ class App:
     def edit(self, b: dict) -> dict:
         """A new name, a new folder, or both."""
         old = self.store.get(b["id"])
-        name, path = self._form(b, old["name"])
+        name, path = self._form(b, old["name"], old["id"])
         if path:
             sandbox.grant(path)
             self._leave(old, path)

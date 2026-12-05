@@ -2,8 +2,10 @@
 // The choice of look, the first setup and a short tour.
 const PICTURES = {
   space: () => {
-    const r = seeded("card"), dots = [...Array(46)].map((_, i) => { const a = i * 2.4, d = 12 + i * 1.25; return ["circle", { cx: 80 + Math.cos(a) * d, cy: 50 + Math.sin(a) * d * .42, r: .5 + r() * 1.1, fill: i % 9 ? "#dfe9ee" : COLORS.space[i % 8] }]; });
-    return [["rect", { width: 160, height: 100, fill: "#020304" }], ["g", { class: "spin" }, dots], ...[16, 32, 50, 66].map(x => ["ellipse", { cx: 80, cy: 50, rx: x, ry: x * .42, fill: "none", stroke: "#fff", "stroke-opacity": .16, "stroke-width": .6 }]), ["circle", { cx: 80, cy: 50, r: 4.5, fill: "#e6edf0" }]];
+    // The stars turn in a flattened plane, so each one keeps to its own ellipse around the core. A star turns back as much, so it stays round.
+    const r = seeded("card"), dots = [...Array(46)].map((_, i) => { const a = i * 2.4, d = 12 + i * 1.25, s = .5 + r() * 1.1;
+      return ["g", { transform: `translate(${(Math.cos(a) * d).toFixed(2)} ${(Math.sin(a) * d).toFixed(2)})` }, [["ellipse", { class: "back", rx: s, ry: s / .42, fill: i % 9 ? "#dfe9ee" : COLORS.space[i % 8] }]]]; });
+    return [["rect", { width: 160, height: 100, fill: "#020304" }], ["g", { transform: "translate(80 50) scale(1 .42)" }, [["g", { class: "spin" }, dots]]], ...[16, 32, 50, 66].map(x => ["ellipse", { cx: 80, cy: 50, rx: x, ry: x * .42, fill: "none", stroke: "#fff", "stroke-opacity": .16, "stroke-width": .6 }]), ["circle", { cx: 80, cy: 50, r: 4.5, fill: "#e6edf0" }]];
   },
   lines: () => [["rect", { width: 160, height: 100, fill: "#eef1f4" }],
     ...[["M-5 72H40L64 48H165", "#e4002b"], ["M-5 84H70L104 50V-5", "#0057b8"], ["M-5 30H52L96 74H165", "#00843d"]].map(([d, c]) => ["path", { d, pathLength: 1, class: "draw", fill: "none", stroke: c, "stroke-width": 7, "stroke-linejoin": "round" }]),
@@ -61,7 +63,7 @@ function setup() {
       const add = btn("Выбрать папку", () => busy(add, "Выберите в окне Windows…", async () => {
         const r = await api("pick"); if (!r.path) return;
         const name = field(r.name, "Название проекта");
-        ask("Как назвать проект?", el("div", {}, name, el("p", { className: "soft wrap", textContent: r.path })), "Добавить", async () => { await api("add", { name: name.value, folder: true }); await load(); list(); toast(`Добавлено: ${name.value.trim()}`, true); });
+        ask("Как назвать проект?", el("div", {}, name, el("p", { className: "soft wrap", textContent: r.path })), "Добавить", async () => { await api("add", { name: name.value, folder: true }); await load(); list(); toast(`Проект успешно добавлен: ${name.value.trim()}`, true); });
         name.select();
       }), "main");
       list();

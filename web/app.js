@@ -468,7 +468,7 @@ async function addProject() {
   const choose = btn("Выбрать папку", () => busy(choose, "Выберите в окне Windows…", async () => { const r = await api("pick"); folder = r.path; where.textContent = folder || "Папка не выбрана"; suggest(r.name); name.select(); }));
   ask("Добавить проект", el("div", {}, [el("label", {}, "Название проекта", name), el("div", { className: "row" }, choose, where), S.settings.github && el("label", {}, "Репозиторий на GitHub", slot)].filter(Boolean)), "Добавить", async () => {
     const p = await api("add", { name: name.value, folder: !!folder, repo: repo?.value || null });
-    await load(); choose(p.id); refresh(); toast(`Проект добавлен: ${p.name}`, true);
+    await load(); choose(p.id); refresh(); toast(`Проект успешно добавлен: ${p.name}`, true);
   });
   if (S.settings.github) try { repo = repoSelect(await api("repos"), true); repo.onchange = () => suggest(repo.value.split("/")[1] || ""); slot.replaceChildren(repo); } catch (e) { slot.textContent = e.message; }
 }

@@ -52,6 +52,13 @@ class Server(unittest.TestCase):
             self.assertTrue(self.app.store.card(pid).startswith("# New\n"))
             self.assertEqual([f["path"] for f in self.app.search({"task": "two"})["parts"][0]["files"]], ["a.py"])
             r.reset_mock(); self.app.store.add("Same", str(two)); self.app.remove({"id": pid}); r.assert_not_called()  # another project still uses it
+    def test_one_folder_is_added_only_once(self):
+        d = Path(self.tmp.name) / "Proj"; d.mkdir(); add = lambda n: self.call("/api/add", {"name": n, "folder": True}, **self.t)
+        with mock.patch.object(A.sandbox, "grant"), mock.patch.object(A.sandbox, "revoke"):
+            self.app._picked = d; pid = json.loads(add("A")[1])["id"]
+            self.app._picked = Path(str(d).upper() + "\\"); code, body = add("B")  # the same folder written another way
+            self.assertEqual(code, 400); self.assertIn("уже добавлена в проект «A»", body); self.assertEqual(len(self.app.store.list()), 1)
+            self.app._picked = d; self.assertEqual(self.call("/api/edit", {"id": pid, "folder": True, "name": "A2"}, **self.t)[0], 200)  # its own folder again is fine
     def test_wide_and_private_folders_are_refused(self):
         h = Path.home()
         for p in (h, h / "Desktop", h.parent, Path(h.anchor), h / "AppData/Local", h / ".ssh", Path(os.environ["SystemRoot"]), Path(os.environ["SystemRoot"]) / "System32"):
